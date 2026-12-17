@@ -389,6 +389,7 @@ footer { padding: 6px 16px 20px; text-align: center; max-width: 768px; margin: 0
   <div class="admin-row">
     <span id="db-badge" class="badge-off" style="display:none">base no conectada</span>
     <button id="admin-btn" class="btn ghost">Modo administrador</button>
+    <button id="install-btn" class="btn" style="display:none">Instalar app</button>
   </div>
 </header>
 
@@ -1579,6 +1580,34 @@ if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
   });
 }
+// Botón «Instalar app»: en Android dispara el aviso oficial del navegador;
+// en iPhone muestra los dos pasos (Apple no permite aviso directo).
+// Si la app ya está instalada, el botón nunca aparece.
+(function () {
+  var btn = document.getElementById("install-btn");
+  if (!btn) return;
+  var instalada = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  if (instalada) return;
+  var esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  var diferido = null;
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    diferido = e;
+    btn.style.display = "";
+  });
+  window.addEventListener("appinstalled", function () { btn.style.display = "none"; });
+  if (esIOS) btn.style.display = "";
+  btn.addEventListener("click", async function () {
+    if (diferido) {
+      diferido.prompt();
+      try { await diferido.userChoice; } catch (e) {}
+      diferido = null;
+      btn.style.display = "none";
+    } else if (esIOS) {
+      alert("Para instalar Monoch en tu iPhone:\n\n1. Toca el botón Compartir (el cuadro con la flecha hacia arriba).\n2. Elige «Agregar a inicio».\n\nQuedará el icono de Monoch en tu pantalla.");
+    }
+  });
+})();
 </script>
 </body>
 </html>
